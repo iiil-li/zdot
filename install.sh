@@ -8,6 +8,7 @@ packages=(
     ncdu
     tree
     htop
+    btop
     rsync
     git  # Ensure git is installed to clone repositories
     curl # Ensure curl is installed to download scripts

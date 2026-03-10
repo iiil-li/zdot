@@ -1,16 +1,24 @@
-
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
+
+#path stuff
 export PATH="$PATH:/opt/nvim-linux64/bin"
 export PATH=$PATH:~/.npm-global/bin
+export PATH=$PATH:~/gigacropter/target/release
+
 alias snvim='sudo env "PATH=$PATH" nvim -u $HOME/.config/nvim/init.lua'
+alias draft='nvim /home/zed/Texts/\!Drafts'
+alias x='startx'
+export EDITOR=nvim
 
 #set zinit plugin dir
 
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 
 export PATH=~/.npm-global/bin:$PATH
+export PATH=$PATH:/snap/bin
+export PATH=$PATH:~/go/bin
 
 # download if needed
 
@@ -38,6 +46,10 @@ preexec() {
 
 # Reset the window title after the command is done (show current directory)
 precmd() {
+	# Check if cmus (zmus) is running, skip dynamic titling if true
+  if pgrep -x "cmus" > /dev/null; then
+    return
+  fi
   # If you're in an SSH session, prepend SSH info and show current directory
   if [[ -n "$SSH_CONNECTION" ]]; then
     local remote_user_host="$(whoami)@$HOST"
@@ -82,11 +94,33 @@ zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
 alias ls='ls --color'
-alias n="nvim"
 
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
 eval "$(fzf --zsh)"
+# Save original Tab widget (once)
+typeset -g __TAB_WIDGET
+__TAB_WIDGET=$(bindkey '^I' | awk '{print $2}')
+
+function _texts_tab_fast() {
+  bindkey '^I' expand-or-complete
+}
+
+function _texts_tab_restore() {
+  bindkey '^I' "$__TAB_WIDGET"
+}
+
+function chpwd() {
+  if [[ $PWD == "$HOME/Texts"* ]]; then
+    _texts_tab_fast
+  else
+    _texts_tab_restore
+  fi
+}
+
+# Apply immediately for current directory
+chpwd
+
 # bun completions
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
@@ -94,7 +128,13 @@ eval "$(fzf --zsh)"
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
+
 #key stuff
-bindkey "^[[3~" delete-char
-bindkey "^[[H" beginning-of-line
-bindkey "^[[F" end-of-line
+# Key bindings for shell navigation
+bindkey '^[f' forward-word      # Alt+F: move forward by word
+bindkey '^[b' backward-word     # Alt+B: move backward by word
+bindkey '^a' beginning-of-line  # Ctrl+A: move to the start of the line
+bindkey '^e' end-of-line        # Ctrl+E: move to the end of the line
+bindkey '^w' backward-kill-word # Ctrl+W: delete the word before the cursor
+bindkey '^k' kill-line          # Ctrl+K: delete to the end of the line
+export PATH="$HOME/.local/bin:$PATH"

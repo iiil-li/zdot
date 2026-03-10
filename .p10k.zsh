@@ -33,10 +33,10 @@
 function prompt_environment() {
   local environment=""
   
-  if [[ -n "$HOST" ]]; then
+  if [[ -f /etc/hostname ]]; then
+    environment="$(</etc/hostname)"
+  elif [[ -n "$HOST" ]]; then
     environment="$HOST"
-  elif [[ -n "$HOSTNAME" ]]; then
-    environment="$HOSTNAME"
   else
     environment="Environment not set!"
   fi
