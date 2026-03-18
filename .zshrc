@@ -130,11 +130,23 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 
 
 #key stuff
-# Key bindings for shell navigation
-bindkey '^[f' forward-word      # Alt+F: move forward by word
-bindkey '^[b' backward-word     # Alt+B: move backward by word
-bindkey '^a' beginning-of-line  # Ctrl+A: move to the start of the line
-bindkey '^e' end-of-line        # Ctrl+E: move to the end of the line
-bindkey '^w' backward-kill-word # Ctrl+W: delete the word before the cursor
-bindkey '^k' kill-line          # Ctrl+K: delete to the end of the line
+# Reduce vi mode switch delay (default 40 = 400ms)
+KEYTIMEOUT=5
+
+# Vi mode keybindings (zsh auto-enables vi mode via EDITOR=nvim)
+# Fix Home/End/Delete in both insert and normal mode
+bindkey -M viins '^[[H'  beginning-of-line
+bindkey -M viins '^[[F'  end-of-line
+bindkey -M viins '^[[3~' delete-char
+bindkey -M vicmd '^[[H'  beginning-of-line
+bindkey -M vicmd '^[[F'  end-of-line
+bindkey -M vicmd '^[[3~' delete-char
+
+# Ctrl shortcuts in insert mode (work like emacs muscle memory)
+bindkey -M viins '^a' beginning-of-line
+bindkey -M viins '^e' end-of-line
+bindkey -M viins '^w' backward-kill-word
+bindkey -M viins '^k' kill-line
+bindkey -M viins '^[f' forward-word
+bindkey -M viins '^[b' backward-word
 export PATH="$HOME/.local/bin:$PATH"
