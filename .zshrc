@@ -102,19 +102,14 @@ eval "$(fzf --zsh)"
 typeset -g __TAB_WIDGET
 __TAB_WIDGET=$(bindkey '^I' | awk '{print $2}')
 
-function _texts_tab_fast() {
-  bindkey '^I' expand-or-complete
-}
-
-function _texts_tab_restore() {
-  bindkey '^I' "$__TAB_WIDGET"
-}
-
+# Self-contained on purpose: agent shell snapshots copy chpwd but drop
+# underscore-prefixed helpers, so it must not call any.
 function chpwd() {
+  [[ -o interactive ]] || return 0
   if [[ $PWD == "$HOME/Texts"* ]]; then
-    _texts_tab_fast
+    bindkey '^I' expand-or-complete
   else
-    _texts_tab_restore
+    bindkey '^I' "$__TAB_WIDGET"
   fi
 }
 
@@ -150,3 +145,19 @@ bindkey -M viins '^k' kill-line
 bindkey -M viins '^[f' forward-word
 bindkey -M viins '^[b' backward-word
 export PATH="$HOME/.local/bin:$PATH"
+
+# Powerlevel10k configuration
+if [ -d "$ZINIT_HOME" ]; then
+    source "$ZINIT_HOME/zinit.zsh"
+    zinit ice depth=1; zinit light romkatv/powerlevel10k
+    [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+fi
+
+# Keep interactive agent harnesses detachable on chunkian.
+[[ $HOST != chunkian ]] || source ~/.config/chunkian/harness-tmux.zsh
+
+# Agents write bash; give Claude Code's Bash tool bash, not this zsh.
+export CLAUDE_CODE_SHELL=/bin/bash
+
+# opencode
+export PATH=/home/zed/.opencode/bin:$PATH
