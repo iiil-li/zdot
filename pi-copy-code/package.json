@@ -1,0 +1,21 @@
+{
+  "name": "pi-copy-code",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pick and copy fenced code from assistant messages in the active Pi branch",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

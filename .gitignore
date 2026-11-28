@@ -1,0 +1,6 @@
+# This repo is public. ~/.config can be a symlink into it (stow folding), so
+# apps write state, logs and credentials under .config/. Track only what is
+# listed here.
+/.config/*
+!/.config/nvim/
+!/.config/chunkian/

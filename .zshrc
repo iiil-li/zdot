@@ -3,22 +3,28 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
 fi
 
 #path stuff
-export PATH="$PATH:/opt/nvim-linux64/bin"
-export PATH=$PATH:~/.npm-global/bin
-export PATH=$PATH:~/gigacropter/target/release
+export BUN_INSTALL="$HOME/.bun"
+typeset -U path
+path=(
+  ~/.opencode/bin
+  ~/.local/bin
+  $BUN_INSTALL/bin
+  ~/.npm-global/bin
+  $path
+  ~/gigacropter/target/release
+  /snap/bin
+  ~/go/bin
+)
+export PATH
 
 alias snvim='sudo env "PATH=$PATH" nvim -u $HOME/.config/nvim/init.lua'
-alias draft='nvim /home/zed/Texts/\!Drafts'
+alias draft='nvim $HOME/Texts/\!Drafts'
 alias x='startx'
 export EDITOR=nvim
 
 #set zinit plugin dir
 
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-
-export PATH=~/.npm-global/bin:$PATH
-export PATH=$PATH:/snap/bin
-export PATH=$PATH:~/go/bin
 
 # download if needed
 
@@ -27,21 +33,17 @@ if [ ! -d "$ZINIT_HOME" ]; then
 	git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
 fi
 
-export PATH="$PATH:/opt/nvim-linux64/bin"
-
 #source/load
 
 source "${ZINIT_HOME}/zinit.zsh"
+
 # Set the window title before a command is executed
 preexec() {
-  # Check if you're SSH-ed into a remote host
-  if [[ -n "$SSH_CONNECTION" ]]; then
-    local remote_user_host="$(whoami)@$HOST"
-    print -Pn "\e]2;ssh $remote_user_host: $1\a"
-  else
-    # Locally, display the command without ssh prefix
-    print -Pn "\e]2;$(whoami)@$HOST: $1\a"
-  fi
+  # "ssh " prefix when SSH-ed into a remote host; the command is printed raw
+  # so a % in it is not prompt-expanded
+  print -Pn "\e]2;${SSH_CONNECTION:+ssh }%n@%M: "
+  print -rn -- "${(V)1}"
+  print -n "\a"
 }
 
 # Reset the window title after the command is done (show current directory)
@@ -50,28 +52,14 @@ precmd() {
   if pgrep -x "cmus" > /dev/null; then
     return
   fi
-  # If you're in an SSH session, prepend SSH info and show current directory
-  if [[ -n "$SSH_CONNECTION" ]]; then
-    local remote_user_host="$(whoami)@$HOST"
-    print -Pn "\e]2;ssh $remote_user_host: %~\a"
-  else
-    # Locally, display user@hostname and current directory
-    print -Pn "\e]2;$(whoami)@$HOST: %~\a"
-  fi
+  print -Pn "\e]2;${SSH_CONNECTION:+ssh }%n@%M: %~\a"
 }
-#add powerlevel10k, if requested
 
-# Powerlevel10k configuration
-if [ -d "$ZINIT_HOME" ]; then
-    if [ -f ~/.p10k.zsh ]; then
-        source ~/.p10k.zsh
-    fi
-    zinit ice depth=1; zinit light romkatv/powerlevel10k
-fi
-
+# Powerlevel10k
+zinit ice depth=1; zinit light romkatv/powerlevel10k
+[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
 #add zsh plugins
-zinit light zsh-users/zsh-syntax-highlighting
 zinit light zsh-users/zsh-completions
 zinit light zsh-users/zsh-autosuggestions
 
@@ -82,7 +70,6 @@ autoload -U compinit && compinit
 HISTSIZE=5000
 HISTFILE=~/.zsh_history
 SAVEHIST=$HISTSIZE
-HISTDUP=erase
 setopt appendhistory
 setopt sharehistory
 setopt hist_ignore_space
@@ -95,9 +82,14 @@ zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
 alias ls='ls --color'
 
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# fzf: ~/.fzf.zsh (git install) already runs `fzf --zsh`; otherwise use the
+# packaged binary directly
+if [ -f ~/.fzf.zsh ]; then
+  source ~/.fzf.zsh
+elif (( $+commands[fzf] )); then
+  eval "$(fzf --zsh)"
+fi
 
-eval "$(fzf --zsh)"
 # Save original Tab widget (once)
 typeset -g __TAB_WIDGET
 __TAB_WIDGET=$(bindkey '^I' | awk '{print $2}')
@@ -119,11 +111,6 @@ chpwd
 # bun completions
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
-# bun
-export BUN_INSTALL="$HOME/.bun"
-export PATH="$BUN_INSTALL/bin:$PATH"
-
-
 #key stuff
 # Reduce vi mode switch delay (default 40 = 400ms)
 KEYTIMEOUT=5
@@ -144,20 +131,18 @@ bindkey -M viins '^w' backward-kill-word
 bindkey -M viins '^k' kill-line
 bindkey -M viins '^[f' forward-word
 bindkey -M viins '^[b' backward-word
-export PATH="$HOME/.local/bin:$PATH"
-
-# Powerlevel10k configuration
-if [ -d "$ZINIT_HOME" ]; then
-    source "$ZINIT_HOME/zinit.zsh"
-    zinit ice depth=1; zinit light romkatv/powerlevel10k
-    [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-fi
 
 # Keep interactive agent harnesses detachable on chunkian.
-[[ $HOST != chunkian ]] || source ~/.config/chunkian/harness-tmux.zsh
+if [[ $HOST == chunkian && -r ~/.config/chunkian/harness-tmux.zsh ]]; then
+  source ~/.config/chunkian/harness-tmux.zsh
+fi
 
 # Agents write bash; give Claude Code's Bash tool bash, not this zsh.
 export CLAUDE_CODE_SHELL=/bin/bash
 
-# opencode
-export PATH=/home/zed/.opencode/bin:$PATH
+# Must load last so it wraps every widget defined above.
+zinit light zsh-users/zsh-syntax-highlighting
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/zed/.local/bin:$PATH"
